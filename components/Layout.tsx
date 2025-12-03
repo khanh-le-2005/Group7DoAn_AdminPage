@@ -80,13 +80,25 @@ const Layout: React.FC = () => {
 
         <div className="absolute bottom-0 w-full p-4 border-t border-slate-700">
           <div className="flex items-center space-x-3 mb-4 px-2">
-            <div className="w-8 h-8 rounded-full bg-indigo-500 flex items-center justify-center text-sm font-bold">
+            {/* <div className="w-8 h-8 rounded-full bg-indigo-500 flex items-center justify-center text-sm font-bold">
               {user?.name.charAt(0)}
+            </div> */}
+          <div className="flex items-center space-x-3 mb-4 px-2">
+            <div className="w-8 h-8 rounded-full bg-indigo-500 flex items-center justify-center text-sm font-bold">
+              {/* Nếu có user thì lấy ký tự đầu, nếu không thì hiện chữ A */}
+              {user?.name ? user.name.charAt(0).toUpperCase() : 'A'}
             </div>
             <div>
-              <p className="text-sm font-medium text-white">{user?.name}</p>
-              <p className="text-xs text-slate-400">{user?.email}</p>
+              <p className="text-sm font-medium text-white">
+                {/* Nếu có tên thì hiện, không thì hiện mặc định Administrator */}
+                {user?.name || 'Administrator'}
+              </p>
+              <p className="text-xs text-slate-400">
+                {/* Tương tự với email */}
+                {user?.email || 'admin@company.com'}
+              </p>
             </div>
+          </div>
           </div>
           <button
             onClick={handleLogout}
