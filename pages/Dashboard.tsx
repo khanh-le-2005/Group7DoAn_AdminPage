@@ -38,24 +38,24 @@ const Dashboard: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard 
           title="Tổng Khách Hàng" 
-          value="1,234" 
+          value="2" 
           icon={<FaUsers size={20} />} 
           color="bg-blue-500" 
-          trend="+12.5%" 
+          trend="+1.5%" 
         />
         <StatCard 
           title="Máy Chủ Hoạt Động" 
-          value="48/50" 
+          value="1" 
           icon={<FaServer size={20} />} 
           color="bg-green-500" 
-          trend="+2" 
+          trend="+0.5%" 
         />
         <StatCard 
           title="Doanh Thu Tháng" 
-          value="156.4M đ" 
+          value="100k VND" 
           icon={<FaMoneyBillWave size={20} />} 
           color="bg-indigo-500" 
-          trend="+8.2%" 
+          trend="+2%" 
         />
         <StatCard 
           title="Cảnh Báo Hệ Thống" 

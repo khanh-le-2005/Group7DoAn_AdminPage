@@ -102,7 +102,8 @@ from app.models.server import Server
 
 router = APIRouter()
 
-@router.get("/")
+# 👇 Sửa "/" thành "" để tránh redirect
+@router.get("")
 async def get_servers():
     db = get_database()
     servers = []
@@ -112,7 +113,7 @@ async def get_servers():
         servers.append(s)
     return servers
 
-@router.post("/")
+@router.post("")
 async def create_server(server: Server):
     db = get_database()
     new_server = server.dict()

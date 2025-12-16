@@ -5,12 +5,13 @@ import {
   FaHome, 
   FaUsers, 
   FaServer, 
-  FaClipboardList, 
+  // FaClipboardList, 
   FaCreditCard, 
-  FaBell, 
+  // FaBell, 
   FaSignOutAlt, 
   FaBars,
-  FaTimes
+  FaTimes,
+  FaEnvelopeOpenText // 👇 1. Import thêm icon này
 } from 'react-icons/fa';
 
 const Layout: React.FC = () => {
@@ -28,8 +29,12 @@ const Layout: React.FC = () => {
     { path: '/customers', label: 'Khách hàng', icon: <FaUsers /> },
     { path: '/servers', label: 'Máy chủ & Thiết bị', icon: <FaServer /> },
     { path: '/plans-payments', label: 'Gói cước & Thanh toán', icon: <FaCreditCard /> },
-    { path: '/logs', label: 'Nhật ký hệ thống', icon: <FaClipboardList /> },
-    { path: '/notifications', label: 'Thông báo', icon: <FaBell /> },
+    // { path: '/logs', label: 'Nhật ký hệ thống', icon: <FaClipboardList /> },
+    
+    // 👇 2. Thêm mục Liên hệ KH vào đây
+    { path: '/contacts', label: 'Liên hệ KH', icon: <FaEnvelopeOpenText /> },
+    
+    // { path: '/notifications', label: 'Thông báo', icon: <FaBell /> },
   ];
 
   return (
@@ -80,10 +85,6 @@ const Layout: React.FC = () => {
 
         <div className="absolute bottom-0 w-full p-4 border-t border-slate-700">
           <div className="flex items-center space-x-3 mb-4 px-2">
-            {/* <div className="w-8 h-8 rounded-full bg-indigo-500 flex items-center justify-center text-sm font-bold">
-              {user?.name.charAt(0)}
-            </div> */}
-          <div className="flex items-center space-x-3 mb-4 px-2">
             <div className="w-8 h-8 rounded-full bg-indigo-500 flex items-center justify-center text-sm font-bold">
               {/* Nếu có user thì lấy ký tự đầu, nếu không thì hiện chữ A */}
               {user?.name ? user.name.charAt(0).toUpperCase() : 'A'}
@@ -99,7 +100,7 @@ const Layout: React.FC = () => {
               </p>
             </div>
           </div>
-          </div>
+          
           <button
             onClick={handleLogout}
             className="flex items-center justify-center space-x-2 w-full px-4 py-2 text-sm text-red-400 bg-slate-800 rounded-lg hover:bg-slate-700 hover:text-red-300 transition-colors"

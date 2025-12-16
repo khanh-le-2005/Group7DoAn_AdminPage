@@ -6,6 +6,10 @@ const LoginPage: React.FC = () => {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // 👇 LẤY URL TỪ BIẾN MÔI TRƯỜNG (Để tự động nhận HTTPS)
+  // Nếu không có biến môi trường thì dùng đường dẫn HTTPS cứng
+  const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://admin.internquangcao.site/api';
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -14,12 +18,18 @@ const LoginPage: React.FC = () => {
     try {
       console.log('🚀 Starting login...');
       
-      const response = await fetch('http://localhost:8000/auth/login', {
+      // 👇 Dùng URLSearchParams để an toàn hơn
+      const formData = new URLSearchParams();
+      formData.append('username', email);
+      formData.append('password', password);
+
+      // 👇 GỌI VÀO ĐƯỜNG DẪN HTTPS (Đã qua Nginx Proxy)
+      const response = await fetch(`${API_BASE_URL}/auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
         },
-        body: `username=${email}&password=${password}`
+        body: formData
       });
 
       console.log('📨 Response status:', response.status);
@@ -35,13 +45,13 @@ const LoginPage: React.FC = () => {
       localStorage.setItem('access_token', data.access_token);
       console.log('💾 Token saved to localStorage');
       
-      // Redirect bằng window.location
+      // Redirect
       console.log('🔄 Redirecting to dashboard...');
       window.location.href = '/dashboard';
       
     } catch (err: any) {
       console.error('💥 Login error:', err);
-      setError(err.message || 'Đăng nhập thất bại');
+      setError(err.message || 'Đăng nhập thất bại. Kiểm tra kết nối!');
     } finally {
       setIsSubmitting(false);
     }

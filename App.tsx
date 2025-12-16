@@ -9,30 +9,26 @@ import Servers from './pages/Servers';
 import Logs from './pages/Logs';
 import PlansPayments from './pages/PlansPayments';
 import Notifications from './pages/Notifications';
+// 👇 1. IMPORT TRANG CONTACTS (BẮT BUỘC)
+import Contacts from './pages/Contacts';
 
-// 👇 1. Tạo component bảo vệ đơn giản trực tiếp tại đây để tránh lỗi logic bên ngoài
 const SimpleProtectedRoute = () => {
-  // Kiểm tra trực tiếp trong LocalStorage
   const token = localStorage.getItem('access_token');
-  
-  // Nếu có token -> Cho đi tiếp (Outlet), nếu không -> Đá về login
   return token ? <Outlet /> : <Navigate to="/login" replace />;
 };
 
 const App: React.FC = () => {
   return (
-    // 👇 2. Đổi HashRouter thành BrowserRouter để khớp với Console của bạn
     <BrowserRouter>
       <AuthProvider>
         <Routes>
           {/* Route công khai */}
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/auth/login" element={<Navigate to="/login" />} /> {/* Phòng hờ bạn gõ nhầm */}
+          <Route path="/auth/login" element={<Navigate to="/login" />} />
 
           {/* Route được bảo vệ */}
           <Route element={<SimpleProtectedRoute />}>
             <Route element={<Layout />}>
-              {/* Nếu vào trang chủ "/" thì nhảy sang dashboard */}
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               
               <Route path="/dashboard" element={<Dashboard />} />
@@ -41,6 +37,9 @@ const App: React.FC = () => {
               <Route path="/logs" element={<Logs />} />
               <Route path="/plans-payments" element={<PlansPayments />} />
               <Route path="/notifications" element={<Notifications />} />
+
+              {/* 👇 2. ĐĂNG KÝ ROUTE CONTACTS VÀO ĐÂY */}
+              <Route path="/contacts" element={<Contacts />} />
             </Route>
           </Route>
 

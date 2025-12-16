@@ -1,104 +1,84 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, HTTPException
 from app.database.mongodb import get_database
-from app.models.customer import Customer, CustomerResponse, CustomerUpdate
-from app.routes.auth import get_current_user
-from bson import ObjectId
-from typing import List, Optional
+from app.models.customer import Customer
+from bson import ObjectId # 👈 QUAN TRỌNG: Để tìm được đúng ID trong MongoDB
+from app.utils.security import get_password_hash
 
-router = APIRouter(prefix="/customers", tags=["customers"])
+router = APIRouter()
 
-@router.get("/", response_model=List[CustomerResponse])
-async def get_customers(
-    skip: int = Query(0, ge=0),
-    limit: int = Query(100, ge=1, le=1000),
-    current_user: dict = Depends(get_current_user)
-):
+# 1. Lấy danh sách
+@router.get("")
+async def get_customers():
     db = get_database()
     customers = []
-    async for customer in db.customers.find().skip(skip).limit(limit):
+    async for customer in db.customers.find():
         customer["id"] = str(customer["_id"])
-        customers.append(CustomerResponse(**customer))
+        if "_id" in customer: del customer["_id"]
+        customers.append(customer)
     return customers
 
-@router.post("/", response_model=CustomerResponse)
-async def create_customer(
-    customer: Customer,
-    current_user: dict = Depends(get_current_user)
-):
+# 2. Tạo mới
+@router.post("")
+async def create_customer(customer: Customer):
     db = get_database()
-    
-    # Check if email already exists
-    if await db.customers.find_one({"email": customer.email}):
-        raise HTTPException(
-            status_code=400,
-            detail="Customer with this email already exists"
-        )
-    
-    customer_dict = customer.dict()
-    result = await db.customers.insert_one(customer_dict)
-    customer_dict["id"] = str(result.inserted_id)
-    
-    return CustomerResponse(**customer_dict)
+    new_customer = customer.dict()
+    result = await db.customers.insert_one(new_customer)
+    return {"id": str(result.inserted_id), "message": "Customer created"}
 
-@router.get("/{customer_id}", response_model=CustomerResponse)
-async def get_customer(
-    customer_id: str,
-    current_user: dict = Depends(get_current_user)
-):
+# 3. Cập nhật (ĐÂY LÀ PHẦN BẠN ĐANG BỊ LỖI)
+@router.put("/{id}")
+async def update_customer(id: str, customer_data: dict):
     db = get_database()
     
-    if not ObjectId.is_valid(customer_id):
-        raise HTTPException(status_code=400, detail="Invalid customer ID")
-    
-    customer = await db.customers.find_one({"_id": ObjectId(customer_id)})
-    if not customer:
-        raise HTTPException(status_code=404, detail="Customer not found")
-    
-    customer["id"] = str(customer["_id"])
-    return CustomerResponse(**customer)
+    # Kiểm tra ID có hợp lệ không
+    if not ObjectId.is_valid(id):
+        raise HTTPException(status_code=400, detail="Invalid ID format")
 
-@router.put("/{customer_id}", response_model=CustomerResponse)
-async def update_customer(
-    customer_id: str,
-    customer_update: CustomerUpdate,
-    current_user: dict = Depends(get_current_user)
-):
-    db = get_database()
-    
-    if not ObjectId.is_valid(customer_id):
-        raise HTTPException(status_code=400, detail="Invalid customer ID")
-    
-    update_data = {k: v for k, v in customer_update.dict().items() if v is not None}
-    
-    if not update_data:
-        raise HTTPException(status_code=400, detail="No data to update")
-    
+    # Loại bỏ các trường không cần thiết nếu lỡ Frontend gửi lên
+    if "_id" in customer_data: del customer_data["_id"]
+    if "id" in customer_data: del customer_data["id"]
+
+    # 👇 LỆNH CẬP NHẬT THẬT VÀO DB
     result = await db.customers.update_one(
-        {"_id": ObjectId(customer_id)},
-        {"$set": update_data}
+        {"_id": ObjectId(id)}, # Tìm đúng người có ID này
+        {"$set": customer_data} # Cập nhật dữ liệu mới
     )
     
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Customer not found")
-    
-    updated_customer = await db.customers.find_one({"_id": ObjectId(customer_id)})
-    updated_customer["id"] = str(updated_customer["_id"])
-    
-    return CustomerResponse(**updated_customer)
+        
+    return {"message": "Updated successfully"}
 
-@router.delete("/{customer_id}")
-async def delete_customer(
-    customer_id: str,
-    current_user: dict = Depends(get_current_user)
-):
+# 4. Xóa (Sửa luôn cho chắc ăn)
+@router.delete("/{id}")
+async def delete_customer(id: str):
     db = get_database()
     
-    if not ObjectId.is_valid(customer_id):
-        raise HTTPException(status_code=400, detail="Invalid customer ID")
-    
-    result = await db.customers.delete_one({"_id": ObjectId(customer_id)})
+    if not ObjectId.is_valid(id):
+        raise HTTPException(status_code=400, detail="Invalid ID format")
+        
+    result = await db.customers.delete_one({"_id": ObjectId(id)})
     
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Customer not found")
+        
+    return {"message": "Deleted successfully"}
+
+
+@router.post("")
+async def create_customer(customer: Customer):
+    db = get_database()
     
-    return {"message": "Customer deleted successfully"}
+    # Check email trùng
+    if await db.customers.find_one({"email": customer.email}):
+        raise HTTPException(status_code=400, detail="Email đã tồn tại")
+
+    customer_dict = customer.dict()
+    
+    # 👇 Mã hóa mật khẩu trước khi lưu
+    # Nếu admin không nhập pass thì lấy mặc định 123456
+    raw_password = customer_dict.get("password") or "123456"
+    customer_dict["password"] = get_password_hash(raw_password)
+    
+    result = await db.customers.insert_one(customer_dict)
+    return {"id": str(result.inserted_id), "message": "Customer created"}

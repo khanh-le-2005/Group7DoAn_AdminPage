@@ -37,6 +37,8 @@ class Plan(BaseModel):
     currency: str = "VND"
     duration: str = "tháng"
     features: List[str] = [] # Danh sách tính năng
+    target_customer: str = "all"
+    type: str = "Basic"
 
 # Model cho Thanh toán
 class Payment(BaseModel):

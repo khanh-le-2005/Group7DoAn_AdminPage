@@ -26,8 +26,8 @@ const Customers: React.FC = () => {
     loadData();
   }, []);
 
-  const filteredUsers = users.filter(user => 
-    (user.name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) || 
+  const filteredUsers = users.filter(user =>
+    (user.name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
     (user.email?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
     (user.phone && user.phone.includes(searchTerm))
   );
@@ -44,50 +44,46 @@ const Customers: React.FC = () => {
     }
   };
 
+  // 👇 HÀM ĐÃ SỬA LOGIC CẬP NHẬT
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      if (formData.id) {
-        // Edit
-        await updateCustomer(formData.id, formData);
-        alert("Cập nhật thành công!");
-      } else {
-        // Add new
-        const newUserPayload = {
-          name: formData.name,
-          email: formData.email,
-          phone: formData.phone,
-          plan: formData.plan || 'Basic',
-          status: 'active',
-          // 👇 SỬA LOGIC: Lấy role từ form, nếu không chọn thì mặc định là 'user'
-          role: formData.role || 'user' 
-        };
-        await createCustomer(newUserPayload);
-        alert("Thêm mới thành công!");
-      }
+      // Kiểm tra xem có ID không để biết là Sửa hay Thêm
+      const customerId = formData.id || (formData as any)._id;
 
+      if (customerId) {
+        // Tách id và _id ra, chỉ lấy phần dữ liệu còn lại (updatePayload) để gửi
+        const { id, _id, ...updatePayload } = formData as any;
+
+        await updateCustomer(customerId, updatePayload);
+        alert("✅ Cập nhật thông tin thành công!");
+      }
       setIsModalOpen(false);
       setFormData({});
-      await loadData();
+      await loadData(); // Load lại dữ liệu
 
     } catch (error: any) {
       console.error(error);
-      alert("Lỗi: " + (error.response?.data?.detail || "Không thể lưu dữ liệu"));
+      alert("❌ Lỗi: " + (error.response?.data?.detail || "Không thể lưu dữ liệu"));
     } finally {
       setLoading(false);
     }
   };
 
+  // 👇 HÀM ĐÃ SỬA: Gán ID chuẩn khi mở modal
   const openEdit = (user: User) => {
-    setFormData(user);
+    const editingData = {
+      ...user,
+      id: user.id || (user as any)._id // Đảm bảo luôn có id
+    };
+    setFormData(editingData);
     setIsModalOpen(true);
   };
 
-  // 👇 Helper: Hiển thị Badge Role cho đẹp
   const getRoleBadge = (role?: string) => {
-    switch(role) {
+    switch (role) {
       case 'enterprise':
         return <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-purple-100 text-purple-700 border border-purple-200">Doanh nghiệp</span>;
       case 'admin':
@@ -101,7 +97,7 @@ const Customers: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <h2 className="text-2xl font-bold text-slate-800">Quản lý Khách hàng Mobile</h2>
-        <button 
+        <button
           onClick={() => { setFormData({}); setIsModalOpen(true); }}
           className="flex items-center justify-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors shadow-sm"
         >
@@ -110,19 +106,17 @@ const Customers: React.FC = () => {
         </button>
       </div>
 
-      {/* Search Filter */}
       <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex items-center gap-2 max-w-md">
         <FaSearch className="text-slate-400" />
-        <input 
-          type="text" 
-          placeholder="Tìm kiếm theo tên, email, sđt..." 
+        <input
+          type="text"
+          placeholder="Tìm kiếm theo tên, email, sđt..."
           className="w-full outline-none text-slate-700"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
       </div>
 
-      {/* Table */}
       <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
         {loading ? (
           <div className="p-8 text-center text-slate-500 flex items-center justify-center gap-2">
@@ -135,8 +129,7 @@ const Customers: React.FC = () => {
                 <tr className="bg-slate-50 border-b border-slate-100 text-slate-500 text-sm uppercase tracking-wider">
                   <th className="px-6 py-4 font-medium">Khách hàng</th>
                   <th className="px-6 py-4 font-medium">Liên hệ</th>
-                  {/* 👇 THÊM CỘT VAI TRÒ */}
-                  <th className="px-6 py-4 font-medium">Vai trò</th> 
+                  <th className="px-6 py-4 font-medium">Vai trò</th>
                   <th className="px-6 py-4 font-medium">Gói cước</th>
                   <th className="px-6 py-4 font-medium">Trạng thái</th>
                   <th className="px-6 py-4 font-medium text-right">Hành động</th>
@@ -158,12 +151,11 @@ const Customers: React.FC = () => {
                     </td>
                     <td className="px-6 py-4 text-slate-600">
                       <div className="flex items-center gap-2">
-                         <FaMobileAlt className="text-slate-400" />
-                         {user.phone || 'N/A'}
+                        <FaMobileAlt className="text-slate-400" />
+                        {user.phone || 'N/A'}
                       </div>
                     </td>
-                    
-                    {/* 👇 HIỂN THỊ DỮ LIỆU VAI TRÒ */}
+
                     <td className="px-6 py-4">
                       {getRoleBadge(user.role)}
                     </td>
@@ -174,21 +166,20 @@ const Customers: React.FC = () => {
                       </span>
                     </td>
                     <td className="px-6 py-4">
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                        user.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                      }`}>
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${user.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                        }`}>
                         {user.status === 'active' ? 'Hoạt động' : 'Đã khóa'}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-2">
-                        <button 
+                        <button
                           onClick={() => openEdit(user)}
                           className="p-2 text-slate-400 hover:text-indigo-600 transition-colors"
                         >
                           <FaEdit />
                         </button>
-                        <button 
+                        <button
                           onClick={() => handleDelete(user.id || (user as any)._id)}
                           className="p-2 text-slate-400 hover:text-red-600 transition-colors"
                         >
@@ -204,7 +195,6 @@ const Customers: React.FC = () => {
         )}
       </div>
 
-      {/* Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 px-4">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-lg overflow-hidden animate-fade-in">
@@ -212,78 +202,76 @@ const Customers: React.FC = () => {
               <h3 className="text-lg font-bold text-slate-800">{formData.id ? 'Sửa thông tin' : 'Thêm khách hàng mới'}</h3>
               <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600">✕</button>
             </div>
-            
+
             <form onSubmit={handleSave} className="p-6 space-y-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Họ và tên</label>
-                <input 
+                <input
                   type="text" required
                   value={formData.name || ''}
-                  onChange={e => setFormData({...formData, name: e.target.value})}
+                  onChange={e => setFormData({ ...formData, name: e.target.value })}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Email</label>
-                  <input 
+                  <input
                     type="email" required
                     value={formData.email || ''}
-                    onChange={e => setFormData({...formData, email: e.target.value})}
+                    onChange={e => setFormData({ ...formData, email: e.target.value })}
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                   />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Số điện thoại</label>
-                  <input 
+                  <input
                     type="tel"
                     value={formData.phone || ''}
-                    onChange={e => setFormData({...formData, phone: e.target.value})}
+                    onChange={e => setFormData({ ...formData, phone: e.target.value })}
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                   />
                 </div>
               </div>
 
-              {/* 👇 THÊM Ô CHỌN VAI TRÒ VÀ GÓI CƯỚC */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">Vai trò (Role)</label>
-                    <div className="relative">
-                        <FaUserTag className="absolute left-3 top-3 text-slate-400" />
-                        <select 
-                        value={formData.role || 'user'}
-                        onChange={e => setFormData({...formData, role: e.target.value})}
-                        className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white"
-                        >
-                        <option value="user">Người dùng</option>
-                        <option value="enterprise">Doanh nghiệp</option>
-                        {/* <option value="admin">Admin</option> */}
-                        </select>
-                    </div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Vai trò (Role)</label>
+                  <div className="relative">
+                    <FaUserTag className="absolute left-3 top-3 text-slate-400" />
+                    <select
+                      value={formData.role || 'user'}
+                      onChange={e => setFormData({ ...formData, role: e.target.value })}
+                      className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white"
+                    >
+                      <option value="user">Người dùng</option>
+                      <option value="enterprise">Doanh nghiệp</option>
+                    </select>
+                  </div>
                 </div>
                 <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">Gói cước</label>
-                    <select 
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Gói cước</label>
+                  <select
                     value={formData.plan || 'Basic'}
-                    onChange={e => setFormData({...formData, plan: e.target.value})}
+                    onChange={e => setFormData({ ...formData, plan: e.target.value })}
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white"
-                    >
+                  >
                     <option value="Basic">Basic</option>
                     <option value="Pro">Pro</option>
                     <option value="VIP">VIP</option>
-                    </select>
+                  </select>
                 </div>
               </div>
 
               <div className="flex justify-end gap-3 mt-6">
-                <button 
+                <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
                   className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg"
                 >
                   Hủy
                 </button>
-                <button 
+                <button
                   type="submit"
                   disabled={loading}
                   className={`px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 ${loading ? 'opacity-70' : ''}`}
